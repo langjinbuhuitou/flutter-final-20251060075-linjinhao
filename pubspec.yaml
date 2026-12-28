@@ -1,0 +1,54 @@
+name: home_stocker
+description: "家庭物品收纳与临期提醒助手 - 纯本地运行"
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.13.4
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+
+  # 状态管理
+  provider: ^6.1.2
+
+  # 本地数据库
+  sqflite: ^2.4.0
+  path_provider: ^2.1.5
+  path: ^1.9.1
+
+  # 轻量配置存储
+  shared_preferences: ^2.3.2
+
+  # 本地通知
+  flutter_local_notifications: ^18.0.1
+  timezone: ^0.9.4
+
+  # 图片选择
+  image_picker: ^1.1.2
+
+  # 图片压缩
+  flutter_image_compress: ^2.3.0
+
+  # 国际化与日期格式化
+  intl: ^0.20.3
+
+  # 端侧 AI 图像识别（模型内置，无需网络，不依赖 GMS）
+  google_mlkit_image_labeling: ^1.0.3
+
+  cupertino_icons: ^1.0.8
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/models/
+    - assets/images/
+    - assets/l10n/
