@@ -8,6 +8,7 @@
 
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:google_mlkit_image_labeling/google_mlkit_image_labeling.dart';
 
 /// AI 识别结果
@@ -51,7 +52,15 @@ class RecognitionService {
   static final RecognitionService instance = RecognitionService._();
 
   ImageLabeler? _labeler;
-  static const double _confidenceThreshold = 0.5;
+
+  /// 阈值交给本地映射逻辑自己筛，这里放宽，避免模型给出一堆低分标签却被全部丢掉
+  static const double _confidenceThreshold = 0.1;
+
+  /// 中文映射标签可被采用的最低置信度，低于它的中文标签不如直接用手上最高分的那个
+  static const double _mapAcceptThreshold = 0.2;
+
+  /// 最近一次识别的失败原因（便于排查，UI 也可以提示）
+  String? lastError;
 
   Future<void> init() async {
     _labeler ??= ImageLabeler(
@@ -61,28 +70,50 @@ class RecognitionService {
 
   /// 识别入口
   Future<RecognitionResult> recognize(File imageFile) async {
+    lastError = null;
     try {
+      if (!imageFile.existsSync()) {
+        lastError = 'file_not_found: ${imageFile.path}';
+        debugPrint('[AI] $lastError');
+        return RecognitionResult.lowConfidence(name: '', confidence: 0);
+      }
+      final len = imageFile.lengthSync();
+      if (len <= 0) {
+        lastError = 'file_empty: ${imageFile.path}';
+        debugPrint('[AI] $lastError');
+        return RecognitionResult.lowConfidence(name: '', confidence: 0);
+      }
+
       await init();
       final input = InputImage.fromFilePath(imageFile.path);
       final labels = await _labeler!.processImage(input);
+
+      debugPrint('[AI] bytes=$len labels=${labels.length}');
       if (labels.isEmpty) {
+        lastError = 'no_labels';
         return RecognitionResult.lowConfidence(name: '', confidence: 0);
       }
 
       labels.sort((a, b) => b.confidence.compareTo(a.confidence));
+      debugPrint('[AI] top=' +
+          labels.take(5).map((l) => '${l.label}(${l.confidence.toStringAsFixed(2)})').join(', '));
 
-      // 优先选用能映射为中文的标签，避免把英文直接当物品名
+      // 优先在"能映射成中文且置信度尚可"的标签里挑，避免为一个 10% 的巧合标签
+      // 丢掉 80% 的高分标签；实在没有可映射的，再退回置信度最高的那个
       ImageLabel? chosen;
       _LabelInfo? info;
       for (final l in labels) {
         final info0 = _labelMap[l.label.toLowerCase()];
-        if (info0 != null) {
+        if (info0 != null && l.confidence >= _mapAcceptThreshold) {
           chosen = l;
           info = info0;
           break;
         }
       }
-      chosen ??= labels.first;
+      if (chosen == null) {
+        chosen = labels.first;
+        info = _labelMap[chosen.label.toLowerCase()];
+      }
 
       return RecognitionResult(
         name: info?.zh ?? chosen.label,
@@ -91,8 +122,11 @@ class RecognitionService {
         confidence: chosen.confidence,
         isManual: chosen.confidence < 0.6,
       );
-    } catch (_) {
-      // 识别失败时降级为手动填写，不阻塞添加流程
+    } catch (e, st) {
+      // 识别失败时降级为手动填写，不阻塞添加流程；但把原因记下来便于排查
+      lastError = e.toString();
+      debugPrint('[AI] recognize failed: $e');
+      debugPrint('[AI] stack: $st');
       return RecognitionResult.lowConfidence(name: '', confidence: 0);
     }
   }
@@ -160,4 +194,29 @@ const Map<String, _LabelInfo> _labelMap = {
   'electronics': _LabelInfo('电子产品', 'categoryOther'),
   'mobile phone': _LabelInfo('手机', 'categoryOther'),
   'laptop': _LabelInfo('笔记本电脑', 'categoryOther'),
+
+  // 包装与容器（ML Kit 对"拍物品"最常给出的标签）
+  'jar': _LabelInfo('罐装食品', 'categoryFood', 365),
+  'tin can': _LabelInfo('罐头', 'categoryFood', 365),
+  'carton': _LabelInfo('纸盒包装', 'categoryFood', 180),
+  'box': _LabelInfo('盒装物品', 'categoryOther'),
+  'plastic bag': _LabelInfo('袋装物品', 'categoryOther'),
+  'bag': _LabelInfo('袋装物品', 'categoryOther'),
+  'package': _LabelInfo('包装物品', 'categoryOther'),
+
+  // 餐具厨具
+  'cup': _LabelInfo('杯子', 'categoryOther'),
+  'bowl': _LabelInfo('碗', 'categoryOther'),
+  'plate': _LabelInfo('盘子', 'categoryOther'),
+  'tableware': _LabelInfo('餐具', 'categoryOther'),
+  'cutlery': _LabelInfo('餐具', 'categoryOther'),
+  'kitchen utensil': _LabelInfo('厨具', 'categoryOther'),
+
+  // 日用
+  'towel': _LabelInfo('毛巾', 'categoryOther'),
+  'toiletries': _LabelInfo('洗漱用品', 'categoryCosmetic', 1095),
+  'glasses': _LabelInfo('眼镜', 'categoryOther'),
+  'watch': _LabelInfo('手表', 'categoryOther'),
+  'wallet': _LabelInfo('钱包', 'categoryOther'),
+  'key': _LabelInfo('钥匙', 'categoryOther'),
 };

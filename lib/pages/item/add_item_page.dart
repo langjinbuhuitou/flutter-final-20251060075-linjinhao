@@ -524,7 +524,7 @@ class _AddItemPageState extends State<AddItemPage> {
                 const SizedBox(height: 12),
                 Text('${l10n?.t('itemName') ?? 'Name'}: ${r.name}'),
                 if (r.categoryKey != null)
-                  Text('${l10n?.t('itemCategory') ?? 'Cat'}: ${r.categoryKey}'),
+                  Text('${l10n?.t('itemCategory') ?? 'Cat'}: ${context.tr(r.categoryKey!)}'),
                 Text(
                     '${l10n?.t('recognitionConfidence') ?? 'Conf'}: ${(r.confidence * 100).toStringAsFixed(1)}%'),
                 if (r.isManual)

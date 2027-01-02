@@ -30,12 +30,18 @@
 
 <p align="center">
   <img src="docs/screenshots/home.png" width="200" alt="首页"/>
+  <img src="docs/screenshots/items.png" width="200" alt="物品列表"/>
+  <img src="docs/screenshots/edit_item.png" width="200" alt="编辑物品"/>
   <img src="docs/screenshots/detail.png" width="200" alt="物品详情"/>
-  <img src="docs/screenshots/category.png" width="200" alt="分类管理"/>
-  <img src="docs/screenshots/location.png" width="200" alt="位置管理"/>
 </p>
 <p align="center">
+  <img src="docs/screenshots/expiring.png" width="200" alt="临期专区"/>
+  <img src="docs/screenshots/location.png" width="200" alt="位置管理"/>
+  <img src="docs/screenshots/category.png" width="200" alt="分类管理"/>
   <img src="docs/screenshots/settings.png" width="200" alt="设置"/>
+</p>
+<p align="center">
+  <img src="docs/screenshots/moving.png" width="200" alt="搬家模式"/>
   <img src="docs/screenshots/theme_blue.png" width="200" alt="主题色切换"/>
 </p>
 

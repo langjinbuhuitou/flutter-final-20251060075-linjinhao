@@ -205,7 +205,10 @@ class _ItemDetailPageState extends State<ItemDetailPage> {
                         l10n?.t('itemLocation') ?? '存放位置',
                         _locationPath == null
                             ? '-'
-                            : context.tr(_locationPath)),
+                            : _locationPath!
+                                .split(' / ')
+                                .map((n) => context.tr(n))
+                                .join(' / ')),
                     _buildInfoRow(
                         l10n?.t('itemPurchaseDate') ?? 'Purchase',
                         item.purchaseDate != null
